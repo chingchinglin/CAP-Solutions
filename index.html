@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>國中會考歷屆試題</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, "Microsoft JhengHei", sans-serif; background: #f0f2f5; color: #1a1a2e; line-height: 1.6; }
+
+/* Header */
+.header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); color: #fff; padding: 20px; text-align: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(0,0,0,.3); }
+.header h1 { font-size: 1.4rem; font-weight: 700; }
+.header .subtitle { font-size: 0.85rem; opacity: 0.8; margin-top: 4px; }
+
+/* Progress bar */
+.progress-wrap { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+.progress-bar { background: rgba(255,255,255,.15); border-radius: 10px; height: 6px; margin-top: 12px; overflow: hidden; }
+.progress-fill { background: #e94560; height: 100%; border-radius: 10px; transition: width .4s ease; }
+.progress-text { font-size: 0.75rem; opacity: 0.7; margin-top: 4px; text-align: right; }
+
+/* Main */
+.container { max-width: 720px; margin: 0 auto; padding: 20px; }
+
+/* Nav */
+.nav { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+.nav button { padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: all .2s; }
+.btn-prev, .btn-next { background: #1a1a2e; color: #fff; }
+.btn-prev:hover, .btn-next:hover { background: #0f3460; transform: translateY(-1px); }
+.btn-prev:disabled, .btn-next:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+.nav-num { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; justify-content: center; }
+.nav-dot { width: 28px; height: 28px; border-radius: 6px; border: 2px solid #ddd; background: #fff; cursor: pointer; font-size: 0.7rem; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: all .2s; }
+.nav-dot:hover { border-color: #0f3460; }
+.nav-dot.active { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+.nav-dot.correct { background: #27ae60; color: #fff; border-color: #27ae60; }
+.nav-dot.wrong { background: #e74c3c; color: #fff; border-color: #e74c3c; }
+
+/* Question card */
+.card { background: #fff; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,.08); padding: 28px; margin-bottom: 16px; }
+.q-badge { display: inline-block; background: #e94560; color: #fff; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; margin-bottom: 12px; }
+.q-type { display: inline-block; background: #f0f2f5; color: #666; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; margin-left: 8px; }
+.q-tags { margin-top: 8px; }
+.q-tags span { display: inline-block; background: #eef2ff; color: #4a5568; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; margin-right: 4px; margin-bottom: 4px; }
+
+/* Passage */
+.passage { background: #f8f9fa; border-left: 4px solid #0f3460; padding: 16px; border-radius: 0 8px 8px 0; margin: 16px 0; font-size: 0.9rem; white-space: pre-wrap; max-height: 300px; overflow-y: auto; }
+
+/* Image */
+.q-image { margin: 16px 0; text-align: center; }
+.q-image img { max-width: 100%; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+
+/* Stem */
+.stem { font-size: 1.1rem; font-weight: 600; margin: 16px 0; }
+
+/* Options */
+.options { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.option { padding: 14px 18px; border: 2px solid #e2e8f0; border-radius: 12px; cursor: pointer; transition: all .2s; font-size: 1rem; display: flex; align-items: flex-start; gap: 10px; }
+.option:hover:not(.disabled) { border-color: #0f3460; background: #f8faff; transform: translateX(4px); }
+.option .letter { font-weight: 700; color: #0f3460; min-width: 24px; }
+.option.selected { border-color: #3498db; background: #ebf5fb; }
+.option.correct { border-color: #27ae60; background: #eafaf1; }
+.option.correct .letter { color: #27ae60; }
+.option.wrong { border-color: #e74c3c; background: #fdedec; }
+.option.wrong .letter { color: #e74c3c; }
+.option.disabled { cursor: default; }
+.option.show-answer { border-color: #27ae60; background: #eafaf1; }
+
+/* Result */
+.result { margin-top: 16px; padding: 16px; border-radius: 12px; font-weight: 700; font-size: 1.1rem; text-align: center; display: none; }
+.result.correct { background: #eafaf1; color: #27ae60; }
+.result.wrong { background: #fdedec; color: #e74c3c; }
+
+/* Explanation panels */
+.explanation-wrap { display: none; margin-top: 20px; }
+.explanation-wrap.show { display: block; }
+.panel { background: #f8f9fa; border-radius: 12px; padding: 18px; margin-bottom: 12px; }
+.panel-title { font-weight: 700; font-size: 0.85rem; color: #0f3460; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.panel-title::before { content: ''; display: inline-block; width: 4px; height: 16px; background: #e94560; border-radius: 2px; }
+.panel-body { font-size: 0.95rem; line-height: 1.8; }
+
+/* Practice */
+.practice-section { margin-top: 20px; display: none; }
+.practice-section.show { display: block; }
+.practice-toggle { background: #0f3460; color: #fff; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; font-size: 0.9rem; font-weight: 600; width: 100%; transition: all .2s; }
+.practice-toggle:hover { background: #1a1a2e; }
+.practice-card { background: #fff; border: 2px solid #e2e8f0; border-radius: 12px; padding: 18px; margin-top: 12px; }
+.practice-card .p-stem { font-weight: 600; margin-bottom: 10px; }
+.practice-card .p-options { display: flex; flex-direction: column; gap: 6px; }
+.practice-card .p-option { padding: 10px 14px; border: 2px solid #e2e8f0; border-radius: 8px; cursor: pointer; transition: all .2s; font-size: 0.9rem; }
+.practice-card .p-option:hover:not(.disabled) { border-color: #0f3460; background: #f8faff; }
+.practice-card .p-option.correct { border-color: #27ae60; background: #eafaf1; }
+.practice-card .p-option.wrong { border-color: #e74c3c; background: #fdedec; }
+.practice-card .p-option.show-answer { border-color: #27ae60; background: #eafaf1; }
+.practice-card .p-option.disabled { cursor: default; }
+.practice-card .p-explanation { display: none; margin-top: 10px; padding: 12px; background: #f8f9fa; border-radius: 8px; font-size: 0.85rem; line-height: 1.7; }
+.practice-card .p-explanation.show { display: block; }
+.practice-label { font-size: 0.8rem; font-weight: 700; color: #e94560; margin-bottom: 6px; }
+
+/* Score */
+.score-bar { background: #fff; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,.08); padding: 20px 28px; margin-bottom: 16px; display: flex; justify-content: space-around; text-align: center; }
+.score-item .num { font-size: 1.8rem; font-weight: 800; }
+.score-item .label { font-size: 0.75rem; color: #999; }
+.score-item.total .num { color: #1a1a2e; }
+.score-item.right .num { color: #27ae60; }
+.score-item.wrong-s .num { color: #e74c3c; }
+.score-item.remain .num { color: #999; }
+
+/* Responsive */
+@media (max-width: 500px) {
+  .card { padding: 18px; }
+  .stem { font-size: 1rem; }
+  .nav-dot { width: 24px; height: 24px; font-size: 0.6rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>國中會考歷屆試題</h1>
+  <div class="subtitle" id="examTitle">112 年 — 英語科閱讀</div>
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-text" id="progressText"></div>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Score -->
+  <div class="score-bar">
+    <div class="score-item total"><div class="num" id="sTotal">43</div><div class="label">總題數</div></div>
+    <div class="score-item right"><div class="num" id="sRight">0</div><div class="label">答對</div></div>
+    <div class="score-item wrong-s"><div class="num" id="sWrong">0</div><div class="label">答錯</div></div>
+    <div class="score-item remain"><div class="num" id="sRemain">43</div><div class="label">未作答</div></div>
+  </div>
+
+  <!-- Navigation -->
+  <div class="nav">
+    <button class="btn-prev" id="btnPrev" onclick="go(-1)">&#9664; 上一題</button>
+    <div class="nav-num" id="navDots"></div>
+    <button class="btn-next" id="btnNext" onclick="go(1)">下一題 &#9654;</button>
+  </div>
+
+  <!-- Question Card -->
+  <div class="card" id="questionCard"></div>
+</div>
+
+<script>
+let questions = [];
+let current = 0;
+let answers = {};  // { qNum: { selected: 'A', correct: bool } }
+
+fetch('data.json')
+  .then(r => r.json())
+  .then(data => {
+    questions = data;
+    document.getElementById('sTotal').textContent = questions.length;
+    document.getElementById('sRemain').textContent = questions.length;
+    buildNav();
+    render();
+  });
+
+function buildNav() {
+  const wrap = document.getElementById('navDots');
+  wrap.innerHTML = '';
+  questions.forEach((q, i) => {
+    const d = document.createElement('div');
+    d.className = 'nav-dot';
+    d.textContent = q.question_number;
+    d.onclick = () => { current = i; render(); };
+    wrap.appendChild(d);
+  });
+}
+
+function updateNav() {
+  const dots = document.querySelectorAll('.nav-dot');
+  dots.forEach((d, i) => {
+    d.className = 'nav-dot';
+    if (i === current) d.classList.add('active');
+    const qNum = questions[i].question_number;
+    if (answers[qNum]) {
+      d.classList.add(answers[qNum].correct ? 'correct' : 'wrong');
+    }
+  });
+  document.getElementById('btnPrev').disabled = current === 0;
+  document.getElementById('btnNext').disabled = current === questions.length - 1;
+}
+
+function updateScore() {
+  let right = 0, wrong = 0;
+  Object.values(answers).forEach(a => a.correct ? right++ : wrong++);
+  document.getElementById('sRight').textContent = right;
+  document.getElementById('sWrong').textContent = wrong;
+  document.getElementById('sRemain').textContent = questions.length - right - wrong;
+  const pct = ((right + wrong) / questions.length * 100).toFixed(0);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${right + wrong} / ${questions.length} 已作答（${right} 對）`;
+}
+
+function go(dir) {
+  current = Math.max(0, Math.min(questions.length - 1, current + dir));
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function render() {
+  const q = questions[current];
+  const qNum = q.question_number;
+  const answered = answers[qNum];
+  const letters = ['A', 'B', 'C', 'D'];
+  const optKeys = ['option_a', 'option_b', 'option_c', 'option_d'];
+
+  let html = '';
+
+  // Badge
+  html += `<span class="q-badge">第 ${qNum} 題</span>`;
+  html += `<span class="q-type">${q.type === 'group' ? '題組' : '單題'}</span>`;
+
+  // Tags
+  if (q.tags) {
+    html += '<div class="q-tags">';
+    q.tags.split(',').forEach(t => { html += `<span>${t.trim()}</span>`; });
+    html += '</div>';
+  }
+
+  // Image
+  if (q.image_path) {
+    html += `<div class="q-image"><img src="${q.image_path}" alt="題目圖片" loading="lazy"></div>`;
+  }
+
+  // Passage
+  if (q.passage && q.passage.length > 5 && !q.passage.startsWith('（同')) {
+    html += `<div class="passage">${escHtml(q.passage)}</div>`;
+  }
+
+  // Stem
+  html += `<div class="stem">${escHtml(q.stem)}</div>`;
+
+  // Options
+  html += '<div class="options">';
+  optKeys.forEach((key, i) => {
+    let cls = 'option';
+    if (answered) {
+      cls += ' disabled';
+      if (letters[i] === q.answer) cls += ' correct show-answer';
+      if (letters[i] === answered.selected && !answered.correct) cls += ' wrong selected';
+    }
+    html += `<div class="${cls}" data-letter="${letters[i]}" onclick="selectOption(this, '${qNum}', '${letters[i]}', '${q.answer}')">`;
+    html += `<span class="letter">(${letters[i]})</span><span>${escHtml(q[key])}</span>`;
+    html += '</div>';
+  });
+  html += '</div>';
+
+  // Result
+  if (answered) {
+    const rc = answered.correct ? 'correct' : 'wrong';
+    const rt = answered.correct ? '答對了！' : `答錯了！正確答案是 (${q.answer})`;
+    html += `<div class="result ${rc}" style="display:block">${rt}</div>`;
+  }
+
+  // Explanation
+  html += `<div class="explanation-wrap ${answered ? 'show' : ''}" id="explWrap">`;
+  html += panel('解析', q.explanation);
+  html += panel('文法 / 句型 / 搭配詞重點', q.grammar_focus);
+  html += panel('必備單字', q.key_vocabulary);
+  html += '</div>';
+
+  // Practice
+  if (q.practice_1) {
+    html += `<div class="practice-section ${answered ? 'show' : ''}" id="practiceSection">`;
+    html += `<button class="practice-toggle" onclick="this.style.display='none'; document.getElementById('practiceCards').style.display='block';">展開延伸練習 (2題)</button>`;
+    html += `<div id="practiceCards" style="display:none">`;
+    html += renderPractice(q.practice_1, 1);
+    html += renderPractice(q.practice_2, 2);
+    html += '</div></div>';
+  }
+
+  document.getElementById('questionCard').innerHTML = html;
+  updateNav();
+  updateScore();
+}
+
+function selectOption(el, qNum, selected, correct) {
+  if (answers[qNum]) return;
+  const isCorrect = selected === correct;
+  answers[qNum] = { selected, correct: isCorrect };
+  render();
+}
+
+function panel(title, content) {
+  if (!content) return '';
+  return `<div class="panel"><div class="panel-title">${title}</div><div class="panel-body">${escHtml(content)}</div></div>`;
+}
+
+function renderPractice(raw, num) {
+  if (!raw) return '';
+  // Parse: 題目 (A)...(B)...(C)...(D)... 【答案：X】【解析：...】
+  const ansMatch = raw.match(/【答案：([A-D])】/);
+  const explMatch = raw.match(/【解析：(.+?)】/);
+  const answer = ansMatch ? ansMatch[1] : '';
+  const explanation = explMatch ? explMatch[1] : '';
+  const stemPart = raw.split('【答案')[0].trim();
+
+  // Split stem and options
+  const optPattern = /\(A\)\s*(.*?)\s*\(B\)\s*(.*?)\s*\(C\)\s*(.*?)\s*\(D\)\s*(.*)/s;
+  const m = stemPart.match(optPattern);
+  if (!m) return `<div class="practice-card"><div class="p-stem">${escHtml(raw)}</div></div>`;
+
+  const stem = stemPart.split('(A)')[0].trim();
+  const opts = [m[1].trim(), m[2].trim(), m[3].trim(), m[4].trim()];
+  const letters = ['A', 'B', 'C', 'D'];
+  const pid = `p${num}_${Date.now()}`;
+
+  let html = `<div class="practice-card">`;
+  html += `<div class="practice-label">延伸練習 ${num}</div>`;
+  html += `<div class="p-stem">${escHtml(stem)}</div>`;
+  html += `<div class="p-options" id="${pid}">`;
+  opts.forEach((o, i) => {
+    html += `<div class="p-option" onclick="selectPractice(this, '${pid}', '${letters[i]}', '${answer}')">`;
+    html += `(${letters[i]}) ${escHtml(o)}`;
+    html += `</div>`;
+  });
+  html += '</div>';
+  html += `<div class="p-explanation" id="${pid}_expl">${escHtml(explanation)}</div>`;
+  html += '</div>';
+  return html;
+}
+
+function selectPractice(el, pid, selected, answer) {
+  const wrap = document.getElementById(pid);
+  if (wrap.classList.contains('answered')) return;
+  wrap.classList.add('answered');
+  const opts = wrap.querySelectorAll('.p-option');
+  const letters = ['A', 'B', 'C', 'D'];
+  opts.forEach((o, i) => {
+    o.classList.add('disabled');
+    if (letters[i] === answer) o.classList.add('correct', 'show-answer');
+    if (letters[i] === selected && selected !== answer) o.classList.add('wrong');
+  });
+  document.getElementById(pid + '_expl').classList.add('show');
+}
+
+function escHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+}
+
+// Keyboard nav
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') go(-1);
+  if (e.key === 'ArrowRight') go(1);
+});
+</script>
+</body>
+</html>
